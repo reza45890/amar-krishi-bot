@@ -1,4 +1,7 @@
+import os
 from io import BytesIO
+from threading import Thread
+from flask import Flask
 from PIL import Image
 import telebot
 from google import genai
@@ -8,6 +11,16 @@ GEMINI_API_KEY = "AQ.Ab8RN6JeE4zB8wFNyuVwfe33px4jKtE0j5Jtw81t-qOCcZqWHg"
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
+
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Amar Krishi Bondhu Bot is Running 24/7!"
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
 
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
@@ -22,7 +35,6 @@ def send_welcome(message):
 def handle_photo(message):
     try:
         bot.reply_to(message, "ছবিটি বিশ্লেষণ করা হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন... 🔍")
-        
         file_info = bot.get_file(message.photo[-1].file_id)
         downloaded_file = bot.download_file(file_info.file_path)
         image = Image.open(BytesIO(downloaded_file))
@@ -43,12 +55,12 @@ def handle_photo(message):
             model='gemini-3.5-flash-lite',
             contents=input_data
         )
-
         bot.reply_to(message, response.text)
 
     except Exception as e:
         bot.reply_to(message, "দুঃখিত, ছবিটি প্রক্রিয়াকরণে সমস্যা হয়েছে। আবার চেষ্টা করুন।")
         print(f"Error: {e}")
 
-print("কৃষি সহায়ক বট চালু হয়েছে...")
-bot.infinity_polling()
+if __name__ == "__main__":
+    Thread(target=run_web).start()
+    bot.infinity_polling()
