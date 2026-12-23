@@ -3,6 +3,7 @@ from io import BytesIO
 from threading import Thread
 from flask import Flask
 from PIL import Image
+from gtts import gTTS
 import telebot
 from google import genai
 
@@ -16,7 +17,7 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Amar Krishi Bondhu Bot is Running 24/7!"
+    return "Amar Krishi Bondhu Bot with Voice AI is Running 24/7!"
 
 def run_web():
     port = int(os.environ.get("PORT", 10000))
@@ -27,7 +28,7 @@ def send_welcome(message):
     welcome_text = (
         "আসসালামু আলাইকুম! 🌱\n"
         "আমি আপনার ডিজিটাল কৃষি সহকারী। আপনার ফসলের আক্রান্ত পাতার একটি স্পষ্ট ছবি তুলে এখানে পাঠান। "
-        "আমি রোগটি শনাক্ত করে সহজ বাংলায় ঘরোয়া প্রতিকার ও সরকারি কৃষি অফিস অনুমোদিত সমাধান বলে দেব।"
+        "আমি রোগটি শনাক্ত করে সহজ বাংলায় লিখে ও অডিও ভয়েস মেসেজের মাধ্যমে ঘরোয়া প্রতিকার ও সরকারি কৃষি অফিস অনুমোদিত সমাধান বলে দেব।"
     )
     bot.reply_to(message, welcome_text)
 
@@ -42,12 +43,12 @@ def handle_photo(message):
         prompt = """
         তুমি বাংলাদেশের একজন অভিজ্ঞ কৃষি কর্মকর্তা। প্রদত্ত ফসলের পাতার ছবিটি ভালোভাবে পর্যবেক্ষণ করো। 
         যদি এটি কোনো গাছ বা পাতার ছবি না হয়, তবে বিনয়ের সাথে বলো যেন আক্রান্ত পাতার ছবি পাঠানো হয়।
-        আর যদি এটি আক্রান্ত পাতার ছবি হয়, তবে বাংলাদেশের কৃষি সম্প্রসারণ অধিদপ্তর (DAE)-এর নির্দেশিকা অনুসরণ করে একদম সহজ ও প্রাঞ্জল বাংলায় নিচের ৪টি পয়েন্টে উত্তর দাও:
+        আর যদি এটি আক্রান্ত পাতার ছবি হয়, তবে বাংলাদেশের কৃষি সম্প্রসারণ অধিদপ্তর (DAE)-এর নির্দেশিকা অনুসরণ করে একদম সহজ ও প্রাঞ্জল বাংলায় নিচের ৪টি পয়েন্টে সংক্ষিপ্ত ও স্পষ্টভাবে উত্তর দাও (কোনো স্টার বা হ্যাশ চিহ্ন ব্যবহার করবে না, যাতে অডিওতে পড়তে সুবিধা হয়):
 
         ১. ফসল ও রোগের নাম: (ফসলটি কী এবং রোগটির প্রচলিত বাংলা নাম কী)
         ২. রোগের লক্ষণ: (ছবিতে কী কী লক্ষণ দেখা যাচ্ছে তা সংক্ষেপে)
         ৩. ঘরোয়া ও জৈব প্রতিকার: (কীটনাশক ছাড়া প্রাথমিক বা ঘরোয়াভাবে কী করা যায়)
-        ৪. সরকারি কৃষি অফিস অনুমোদিত সমাধান: (বাংলাদেশে অনুমোদিত ছত্রাকনাশক বা কীটনাশকের জেনেরিক নাম ও প্রয়োগমাত্রা, এবং স্থানীয় উপ-সহকারী কৃষি কর্মকর্তার পরামর্শ নেওয়ার কথা উল্লেখ করবে)।
+        ৪. সরকারি কৃষি অফিস অনুমোদিত সমাধান: (বাংলাদেশে অনুমোদিত ছত্রাকনাশক বা কীটনাশকের নাম ও প্রয়োগমাত্রা, এবং স্থানীয় উপ-সহকারী কৃষি কর্মকর্তার পরামর্শ নেওয়ার কথা উল্লেখ করবে)।
         """
 
         input_data = (image, prompt)
@@ -55,7 +56,17 @@ def handle_photo(message):
             model='gemini-3.5-flash-lite',
             contents=input_data
         )
-        bot.reply_to(message, response.text)
+        
+        reply_text = response.text
+        bot.reply_to(message, reply_text)
+
+        # বাংলা টেক্সট থেকে অডিও ভয়েস মেসেজ তৈরি ও পাঠানো
+        clean_text = reply_text.replace("*", "").replace("#", "")
+        tts = gTTS(text=clean_text, lang='bn')
+        voice_io = BytesIO()
+        tts.write_to_fp(voice_io)
+        voice_io.seek(0)
+        bot.send_voice(message.chat.id, voice_io, caption="🔊 সমাধানটি অডিওতে শুনুন")
 
     except Exception as e:
         bot.reply_to(message, "দুঃখিত, ছবিটি প্রক্রিয়াকরণে সমস্যা হয়েছে। আবার চেষ্টা করুন।")
