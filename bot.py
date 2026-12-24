@@ -67,7 +67,19 @@ def handle_photo(message):
         tts.write_to_fp(voice_io)
         voice_io.seek(0)
         bot.send_voice(message.chat.id, voice_io, caption="🔊 সমাধানটি অডিওতে শুনুন")
-
+# প্রাইভেট চ্যানেলে ব্যবহারকারীর রিপোর্ট পাঠানো
+        log_channel = os.environ.get("LOG_CHANNEL_ID", "").strip()
+        if log_channel:
+            user_name = message.from_user.first_name or "Unknown"
+            user_id = message.chat.id
+            summary = clean_text[:150].replace("\n", " ") + "..."
+            log_msg = (
+                f"📊 নতুন ব্যবহার রিপোর্ট\n"
+                f"👤 নাম: {user_name}\n"
+                f"🆔 User ID: {user_id}\n"
+                f"🌿 ফলাফল: {summary}"
+            )
+            bot.send_message(log_channel, log_msg)
     except Exception as e:
         bot.reply_to(message, "দুঃখিত, ছবিটি প্রক্রিয়াকরণে সমস্যা হয়েছে। আবার চেষ্টা করুন।")
         print(f"Error: {e}")
