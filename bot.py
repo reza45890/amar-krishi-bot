@@ -7,8 +7,8 @@ from gtts import gTTS
 import telebot
 from google import genai
 
-TELEGRAM_TOKEN = "9149881685:AAH8gMVzE6lCNF-SzQ80XqL6vD70C1wxWiw"
-GEMINI_API_KEY = "AQ.Ab8RN6JeE4zB8wFNyuVwfe33px4jKtE0j5Jtw81t-qOCcZqWHg"
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
